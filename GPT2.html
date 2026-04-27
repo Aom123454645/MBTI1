@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MBTI ELITE - ULTIMATE v9.4 (Elite Shield)</title>
+    <style>
+        :root { --primary: #007AFF; --danger: #FF3B30; --ios-bg: #F2F2F7; --card: #FFFFFF; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; font-family: -apple-system, system-ui, sans-serif; background: var(--ios-bg); color: #1c1c1e; height: 100%; overflow: hidden; }
+        
+        .screen { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 20px; overflow-y: auto; opacity: 0; visibility: hidden; transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); transform: scale(0.95); z-index: 100; background: var(--ios-bg); padding-bottom: 40px; }
+        .screen.active { opacity: 1; visibility: visible; transform: scale(1); }
+
+        .card { background: var(--card); border-radius: 25px; padding: 25px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); margin-bottom: 20px; width: 100%; }
+        .btn { width: 100%; padding: 16px; border-radius: 18px; border: none; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; }
+        .btn:disabled { background: #C7C7CC; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-light { background: #E9E9EB; color: #1c1c1e; }
+        
+        input { width: 100%; padding: 15px; margin-bottom: 12px; border-radius: 12px; border: 1px solid #D1D1D6; font-size: 16px; }
+        
+        .loader { width: 48px; height: 48px; border: 5px solid #FFF; border-bottom-color: var(--primary); border-radius: 50%; display: inline-block; animation: rotation 1s linear infinite; }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .progress-container { height: 6px; background: #E5E5EA; border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: 0.3s; }
+        
+        .deep-result-box { text-align: left; background: #F8F8FA; padding: 15px; border-radius: 15px; margin-top: 15px; font-size: 14px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen" class="screen active" style="justify-content: center; text-align: center;">
+        <div class="card" style="max-width: 400px; margin: 0 auto;">
+            <h1 style="font-size: 32px; font-weight: 800; letter-spacing: -1px;">MBTI Elite</h1>
+            <p style="color: #8E8E93; margin-bottom: 25px;">เข้าสู่ระบบด้วยอีเมล</p>
+            <input type="email" id="auth-email" placeholder="example@email.com">
+            <button class="btn btn-primary" onclick="processLogin()">เข้าสู่ระบบ</button>
+        </div>
+    </div>
+
+    <div id="loading-screen" class="screen" style="justify-content: center; text-align: center;">
+        <span class="loader"></span>
+        <p style="margin-top: 20px; font-weight: 600;">กำลังตรวจสอบสิทธิ์ความปลอดภัย...</p>
+    </div>
+
+    <div id="rules-screen" class="screen" style="justify-content: center;">
+        <div class="card">
+            <h2>กฎและข้อตกลง</h2>
+            <div style="height: 180px; overflow-y: auto; font-size: 14px; color: #3A3A3C; border: 1px solid #eee; padding: 10px; border-radius: 10px;">
+                1. ห้ามใช้คำหยาบหรือสื่อลามก (18+)<br>
+                2. ระบบตรวจสอบคำต้องห้ามตลอดเวลา<br>
+                3. ฝ่าฝืนโดนแบนอีเมล 5 วันและลบข้อมูลทันที<br>
+                4. ห้ามเจาะระบบหรือรบกวนผู้อื่น
+            </div>
+            <p style="text-align: center; color: var(--danger); font-weight: bold; margin: 15px 0;" id="rule-timer">กรุณาอ่านกฎ (5)</p>
+            <button id="rule-btn" class="btn btn-primary" disabled onclick="showScreen('home-screen')">ยอมรับและเข้าสู่หน้าหลัก</button>
+        </div>
+    </div>
+
+    <div id="home-screen" class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+            <h2 style="margin:0;">Elite Hub</h2>
+            <button class="btn btn-light" style="width:auto; margin:0; padding:8px 15px; font-size:12px;" onclick="logout()">Log out</button>
+        </div>
+        
+        <div class="card" style="background: linear-gradient(135deg, #007AFF, #5856D6); color: white;">
+            <h3 style="margin:0;">MBTI Official Test</h3>
+            <p style="opacity: 0.9; font-size: 14px;">วิเคราะห์ 30 ข้อ (คงเดิม)</p>
+            <button class="btn" style="background: white; color: var(--primary); margin-top: 15px;" onclick="launchMainQuiz()">🚀 เริ่มทำแบบทดสอบหลัก</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button class="btn btn-light" style="height: 110px; flex-direction: column;" onclick="openDashboard('human')">
+                <span style="font-size: 28px;">👥</span>
+                <span style="font-size: 14px; margin-top:8px;">จากทางบ้าน</span>
+            </button>
+            <button class="btn btn-light" style="height: 110px; flex-direction: column;" onclick="openDashboard('ai')">
+                <span style="font-size: 28px;">🤖</span>
+                <span style="font-size: 14px; margin-top:8px;">AI Quizzes</span>
+            </button>
+        </div>
+
+        <button class="btn btn-primary" style="margin-top: 15px;" onclick="resetCreatorForm(); showScreen('creator-profile-screen');">➕ สร้างแบบทดสอบของคุณ</button>
+    </div>
+
+    <div id="dashboard-screen" class="screen">
+        <h3 id="dash-title">รายการแบบทดสอบ</h3>
+        <button class="btn btn-light" onclick="showScreen('home-screen')">🔙 กลับหน้าหลัก</button>
+        <div id="feed-list"></div>
+    </div>
+
+    <div id="creator-profile-screen" class="screen">
+        <div class="card">
+            <h3>ข้อมูลผู้สร้าง</h3>
+            <div style="text-align:center;">
+                <img id="img-preview" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" style="width:80px;height:80px;border-radius:50%;margin-bottom:15px;">
+                <input type="file" id="file-input" onchange="processImg(event)" style="display:none;">
+                <button class="btn btn-light" style="width:auto;margin:0 auto 15px;" onclick="document.getElementById('file-input').click()">เลือกรูป</button>
+            </div>
+            <input type="text" id="c-nick" placeholder="ชื่อเล่น">
+            <textarea id="c-bio" placeholder="คำอธิบายสั้นๆ" style="width:100%;padding:12px;border-radius:12px;border:1px solid #ddd;"></textarea>
+            <button class="btn btn-primary" style="margin-top:10px;" onclick="showScreen('creator-questions-screen')">ต่อไป</button>
+        </div>
+    </div>
+
+    <div id="creator-questions-screen" class="screen">
+        <div class="card">
+            <input type="text" id="q-title" placeholder="ชื่อหัวข้อแบบทดสอบ">
+            <div id="q-input-list"></div>
+            <button class="btn btn-primary" onclick="publishQuiz()">🚀 บันทึกและแชร์</button>
+        </div>
+    </div>
+
+    <div id="quiz-engine-screen" class="screen">
+        <div class="progress-container"><div id="bar-fill" class="progress-fill"></div></div>
+        <div id="q-container" class="card" style="text-align: center; min-height: 250px; display: flex; flex-direction: column; justify-content: center;"></div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <div class="card" style="text-align: center;">
+            <p id="res-label">ผลการวิเคราะห์</p>
+            <h1 id="res-mbti" style="font-size: 38px; color: var(--primary); margin: 10px 0;">RESULT</h1>
+            <div id="res-detail" class="deep-result-box"></div>
+            <button class="btn btn-primary" style="margin-top: 25px;" onclick="showScreen('home-screen')">กลับหน้าหลัก</button>
+        </div>
+    </div>
+
+<script>
+    // --- MBTI DATA (UNTOUCHED) ---
+    const mbtiQuestions = [
+        "คุณชอบเป็นจุดสนใจในงานปาร์ตี้?", "คุณชอบทำงานที่ต้องใช้รายละเอียดมากกว่าจินตนาการ?", "คุณมักจะตัดสินใจด้วยเหตุผลมากกว่าความรู้สึก?", "คุณชอบวางตารางเวลาที่ชัดเจนในแต่ละวัน?",
+        "คุณรู้สึกมีพลังเมื่อได้อยู่คนเดียวในที่เงียบๆ?", "คุณมักจะมองหาความหมายที่ซ่อนอยู่หลังข้อเท็จจริง?", "คุณให้ความสำคัญกับความปรองดองมากกว่าความถูกต้อง?", "คุณชอบทำอะไรตามอารมณ์มากกว่าแผนการ?",
+        "คุณเริ่มบทสนทนาก่อนเสมอเมื่อเจอคนใหม่?", "คุณชอบหัวข้อที่เกี่ยวกับทฤษฎีหรือปรัชญา?", "คุณกล้าที่จะบอกความจริงแม้จะทำให้คนอื่นเสียใจ?", "คุณหงุดหงิดถ้าแผนงานมีการเปลี่ยนแปลงกะทันหัน?",
+        "คุณชอบคิดก่อนพูดเสมอ?", "คุณเป็นคนมองโลกตามความเป็นจริง (Practical)?", "คุณมักจะทำตามหัวใจมากกว่าสมอง?", "คุณชอบเก็บทางเลือกไว้หลากหลาย ไม่รีบตัดสินใจ?",
+        "คุณมีเพื่อนจำนวนมากแต่รู้จักไม่ลึกซึ้ง?", "คุณชอบจินตนาการถึงอนาคตที่ยังมาไม่ถึง?", "คุณตัดสินคนอย่างยุติธรรมโดยไม่ใช้ความสงสาร?", "คุณชอบจัดระเบียบสิ่งของให้เข้าที่เสมอ?",
+        "คุณมักจะรอให้คนอื่นเข้าหาคุณก่อน?", "คุณให้ความสำคัญกับประสบการณ์ในอดีต?", "คุณมักจะเห็นอกเห็นใจผู้อื่นได้ง่าย?", "คุณทำงานได้ดีขึ้นเมื่อใกล้ถึงกำหนดเส้นตาย (Deadline)?",
+        "คุณชอบการทำงานเป็นทีมที่มีการสื่อสารตลอด?", "คุณชอบนวัตกรรมหรือวิธีการใหม่ๆ?", "คุณเชื่อว่าความยุติธรรมสำคัญกว่าความเมตตา?", "คุณเตรียมตัวล่วงหน้าสำหรับการไปเที่ยวเสมอ?",
+        "คุณเหนื่อยง่ายเมื่อต้องคุยกับคนเยอะๆ?", "คุณมักจะหาเหตุผลรองรับความเชื่อของตนเองเสมอ?"
+    ];
+
+    const mbtiData = {
+        "INTJ": { desc: "นักคิดเชิงกลยุทธ์ผู้มีวิสัยทัศน์", strength: "คิดวิเคราะห์เก่ง, มีระเบียบ", caution: "ดูเย็นชาเกินไป", job: "นักวิทยาศาสตร์, วิศวกร" },
+        "ENFP": { desc: "นักรณรงค์ผู้เปี่ยมด้วยแรงบันาลใจ", strength: "สร้างสรรค์, เข้ากับคนง่าย", caution: "สมาธิสั้น", job: "นักการตลาด, ศิลปิน" },
+        "INFJ": { desc: "ผู้พิทักษ์ที่เงียบสงบ", strength: "เห็นอกเห็นใจ, มีอุดมการณ์", caution: "เก็บตัวเกินไป", job: "ที่ปรึกษา, จิตแพทย์" },
+        "ENTP": { desc: "นักโต้วาทีผู้ชาญฉลาด", strength: "คิดเร็ว, ชอบความท้าทาย", caution: "ชอบขัดแย้ง", job: "ทนายความ, นักประดิษฐ์" },
+        "ISTJ": { desc: "นักคำวณผู้ซื่อสัตย์", strength: "รับผิดชอบสูง, ตรงเวลา", caution: "ดื้อรั้น", job: "นักบัญชี, ผู้ตรวจสอบ" },
+        "INFP": { desc: "นักฝันผู้มีอุดมการณ์", strength: "จิตใจดี, สร้างสรรค์", caution: "อ่อนไหวง่าย", job: "นักเขียน, จิตอาสา" },
+        "ESTP": { desc: "ผู้ประกอบการรักความตื่นเต้น", strength: "ปรับตัวเก่ง, ตัดสินใจไว", caution: "ใจร้อน", job: "นักธุรกิจ, กู้ภัย" },
+        "ISFJ": { desc: "ผู้ปกป้องที่แสนอบอุ่น", strength: "ละเอียด, ขยัน", caution: "ปฏิเสธคนไม่เป็น", job: "พยาบาล, ครู" },
+        "DEFAULT": { desc: "บุคลิกภาพที่หลากหลาย", strength: "ผสมผสานหลายด้าน", caution: "ควรทำซ้ำเพื่อความแม่นยำ", job: "งานที่ใช้ความสามารถรอบด้าน" }
+    };
+
+    // --- AI SYSTEM DATA (UNTOUCHED) ---
+    const aiSystemQuizzes = [
+        { id: 'ai-1', title: 'ระดับความใจเย็นของคุณ', questions: ["คุณโกรธยากใช่ไหม?", "คุณชอบฟังมากกว่าพูด?", "คุณคุมสติได้ดีเวลาฉุกเฉิน?", "คุณไม่ค่อยระเบิดอารมณ์?"], type: 'ai-cool' },
+        { id: 'ai-2', title: 'วินัยการเงิน', questions: ["คุณจดบัญชีเสมอ?", "คุณออมก่อนใช้?", "คุณไม่ซื้อของฟุ่มเฟือย?", "คุณมีแผนเกษียณแล้ว?"], type: 'ai-money' },
+        { id: 'ai-3', title: 'พลังภาวะผู้นำ', questions: ["คุณชอบตัดสินใจแทนกลุ่ม?", "คุณรับผิดชอบความผิดพลาด?", "คุณชอบสอนงานผู้อื่น?", "คุณกล้าชนกับปัญหา?"], type: 'ai-leader' },
+        { id: 'ai-4', title: 'ความสุขในโลกส่วนตัว', questions: ["คุณชอบไปไหนมาไหนคนเดียว?", "คุณมีงานอดิเรกที่ทำคนเดียว?", "คุณไม่เหงาถ้าไม่มีเพื่อน?", "คุณชอบความเงียบ?"], type: 'ai-solo' },
+        { id: 'ai-5', title: 'ระดับความสตรองของใจ', questions: ["คุณฟื้นตัวไวจากความเศร้า?", "คุณไม่แคร์คำนินทา?", "คุณมั่นใจในตัวเองสูง?", "คุณกล้าลองของใหม่?"], type: 'ai-strong' }
+    ];
+
+    let blacklist = JSON.parse(localStorage.getItem('BAN_V9')) || ["baduser@mail.com"];
+    let userDb = JSON.parse(localStorage.getItem('DB_V9')) || [];
+    let session = localStorage.getItem('SESS_V9') || null;
+    let activeQuiz = null;
+    let currentStep = 0;
+    let userScore = 0;
+
+// รายชื่อคำต้องห้าม (สแกน 18+)
+const NAUGHTY_LIST = ["เย็ด", "ควย", "หี", "แตด", "xxx", "sex", "porn", "ลามก", "เงี่ยน", "18+", "เอากัน"];
+
+// ฟังก์ชันสแกนคำ
+function checkNaughtyWords(text) {
+    if(!text) return false;
+    const lowText = text.toLowerCase();
+    return NAUGHTY_LIST.some(word => lowText.includes(word));
+}
+
+// ฟังก์ชันลงโทษแบน 5 วัน
+function applyTempBan(email) {
+    const banData = JSON.parse(localStorage.getItem('TEMP_BAN_V9')) || {};
+    const expiry = Date.now() + (5 * 24 * 60 * 60 * 1000); 
+    banData[email] = expiry;
+    localStorage.setItem('TEMP_BAN_V9', JSON.stringify(banData));
+    alert("🚨 Elite Shield: บัญชีของคุณถูกระงับเป๋นเวลา 5 วันเนื่องจากละเมิดกฎ!");
+    logout();
+}
+
+
+    function applyTempBan(email) {
+        const banData = JSON.parse(localStorage.getItem('TEMP_BAN_V9')) || {};
+        const expiry = Date.now() + (5 * 24 * 60 * 60 * 1000); // 5 วัน
+        banData[email] = expiry;
+        localStorage.setItem('TEMP_BAN_V9', JSON.stringify(banData));
+        alert("🚨 ระบบตรวจพบคำต้องห้าม! บัญชีของคุณถูกระงับ 5 วัน และข้อมูลการสร้างจะถูกลบ");
+        logout();
+    }
+
+    function isUserBanned(email) {
+        if(!email) return false;
+        // Check permanent blacklist
+        if(blacklist.includes(email.toLowerCase())) return "PERMANENT";
+        // Check temporary ban
+        const banData = JSON.parse(localStorage.getItem('TEMP_BAN_V9')) || {};
+        if(banData[email] && Date.now() < banData[email]) {
+            const remaining = Math.ceil((banData[email] - Date.now()) / (1000 * 60 * 60 * 24));
+            return `TEMPORARY (${remaining} วัน)`;
+        }
+        return false;
+    }
+
+    // --- NEW FIXED SECURITY LOGIC ---
+    function processLogin() {
+        const email = document.getElementById('auth-email').value.trim().toLowerCase();
+        if(!email.includes('@')) return alert("ใส่อีเมลให้ถูกต้อง");
+        
+        const banStatus = isUserBanned(email);
+        if(banStatus) {
+            alert(`🚨 บัญชีนี้ถูกระงับการเข้าถึง: ${banStatus}`);
+            return;
+        }
+
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('loading-screen').classList.add('active');
+
+        setTimeout(() => {
+            session = email;
+            localStorage.setItem('SESS_V9', email);
+            startRuleTimer();
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('rules-screen').classList.add('active');
+        }, 1200);
+    }
+
+    function showScreen(id) {
+        const currentSession = localStorage.getItem('SESS_V9');
+        const banStatus = isUserBanned(currentSession);
+
+        if (id !== 'auth-screen' && id !== 'loading-screen') {
+            if (!currentSession || banStatus) {
+                localStorage.removeItem('SESS_V9');
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById('auth-screen').classList.add('active');
+                if (currentSession) alert("🚨 การเข้าถึงถูกปฏิเสธ! บัญชีของคุณถูกระงับหรือเซสชันหมดอายุ");
+                return;
+            }
+        }
+
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startRuleTimer() {
+        let count = 5;
+        const btn = document.getElementById('rule-btn');
+        const timerText = document.getElementById('rule-timer');
+        const itv = setInterval(() => {
+            count--;
+            timerText.innerText = `กรุณาอ่านกฎ (${count})`;
+            if(count <= 0) { clearInterval(itv); timerText.style.display='none'; btn.disabled=false; }
+        }, 1000);
+    }
+
+    function logout() { localStorage.removeItem('SESS_V9'); location.reload(); }
+
+    // --- DASHBOARD SEPARATION (UNTOUCHED) ---
+    function openDashboard(mode) {
+        const list = document.getElementById('feed-list');
+        const title = document.getElementById('dash-title');
+        list.innerHTML = '';
+        
+        if(mode === 'ai') {
+            title.innerText = "🤖 AI Quizzes (System)";
+            aiSystemQuizzes.forEach(item => renderCard(item, list, 'ai'));
+        } else {
+            title.innerText = "👥 Community (จากทางบ้าน)";
+            if(userDb.length === 0) list.innerHTML = "<p style='text-align:center; color:#999; margin-top:20px;'>ยังไม่มีคนสร้างแบบทดสอบ</p>";
+            userDb.forEach(item => renderCard(item, list, 'human'));
+        }
+        showScreen('dashboard-screen');
+    }
+
+    function renderCard(item, container, mode) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.display = "flex";
+        card.style.justifyContent = "space-between";
+        card.style.alignItems = "center";
+        card.innerHTML = `<div><b>${item.title}</b><br><small>${item.nick || 'System'}</small></div>
+        <button class="btn btn-primary" style="width:auto; margin:0; padding:8px 20px;" onclick="playQuiz('${item.id}', '${mode}')">เริ่ม</button>`;
+        container.appendChild(card);
+    }
+
+    // --- ENGINE (UNTOUCHED) ---
+    function playQuiz(id, mode) {
+        const source = (mode === 'ai') ? aiSystemQuizzes : userDb;
+        activeQuiz = source.find(x => x.id === id);
+        startEngine();
+    }
+
+    function launchMainQuiz() {
+        activeQuiz = { id: 'main', title: "MBTI Official Test", questions: mbtiQuestions, type: 'mbti' };
+        startEngine();
+    }
+
+    function startEngine() {
+        currentStep = 0; userScore = 0;
+        showScreen('quiz-engine-screen');
+        renderQ();
+    }
+
+    function renderQ() {
+        const total = activeQuiz.questions.length;
+        document.getElementById('bar-fill').style.width = ((currentStep) / total * 100) + "%";
+        document.getElementById('q-container').innerHTML = `
+            <small style="color:var(--primary); font-weight:bold;">${currentStep+1} / ${total}</small>
+            <h2 style="font-size:20px; margin:20px 0;">${activeQuiz.questions[currentStep]}</h2>
+            <button class="btn btn-primary" onclick="handle(true)">ใช่</button>
+            <button class="btn btn-light" onclick="handle(false)">ไม่ใช่</button>`;
+    }
+
+    function handle(yes) {
+        if(yes) userScore++;
+        if(currentStep < activeQuiz.questions.length - 1) { currentStep++; renderQ(); }
+        else { showFinal(); }
+    }
+
+    function showFinal() {
+        const score = (userScore / activeQuiz.questions.length);
+        let resTitle = "";
+        let resBody = "";
+
+        if(activeQuiz.type === 'mbti') {
+            let type = score > 0.8 ? "INTJ" : score > 0.6 ? "ENFP" : score > 0.4 ? "ISTJ" : "INFP";
+            const data = mbtiData[type] || mbtiData.DEFAULT;
+            resTitle = type;
+            resBody = `<b>${data.desc}</b><br><br>จุดแข็ง: ${data.strength}<br>งาน: ${data.job}`;
+        } else {
+            resTitle = score > 0.7 ? "ระดับ: สูงมาก" : "ระดับ: ปานกลาง";
+            resBody = `คุณทำคะแนนในหัวข้อ "${activeQuiz.title}" ได้ทั้งหมด ${Math.floor(score * 100)}% ระบบวิเคราะห์ว่าคุณมีทัศนคติที่โดดเด่นในด้านนี้`;
+        }
+
+        document.getElementById('res-mbti').innerText = resTitle;
+        document.getElementById('res-detail').innerHTML = resBody;
+        showScreen('result-screen');
+    }
+
+    // --- CREATOR FUNCTIONS (WITH SHIELD PROTECTION) ---
+    function generateQInputs() {
+        const list = document.getElementById('q-input-list');
+        list.innerHTML = '';
+        for(let i=1; i<=10; i++) {
+            const inp = document.createElement('input');
+            inp.placeholder = `คำถามที่ ${i}`; inp.className = "custom-q";
+            list.appendChild(inp);
+        }
+    }
+    function processImg(e) {
+        const reader = new FileReader();
+        reader.onload = () => document.getElementById('img-preview').src = reader.result;
+        if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+    }
+    function publishQuiz() {
+        const nick = document.getElementById('c-nick').value;
+        const title = document.getElementById('q-title').value;
+        const qs = Array.from(document.querySelectorAll('.custom-q')).map(i => i.value).filter(v => v);
+        
+        // Elite Shield Protection
+        let isNaughty = checkNaughtyWords(nick) || checkNaughtyWords(title);
+        qs.forEach(q => { if(checkNaughtyWords(q)) isNaughty = true; });
+
+        if(isNaughty) {
+            applyTempBan(session);
+            return;
+        }
+
+        if(!nick || !title || qs.length < 1) return alert("กรุณากรอกข้อมูลให้ครบ");
+        userDb.push({ id: Date.now().toString(), nick, title, questions: qs, type: 'user' });
+        localStorage.setItem('DB_V9', JSON.stringify(userDb));
+        showScreen('home-screen');
+    }
+    function resetCreatorForm() {
+        document.getElementById('c-nick').value = '';
+        document.getElementById('q-title').value = '';
+        generateQInputs();
+    }
+
+    // INITIAL LOAD SECURITY
+    window.onload = () => { 
+        const currentSession = localStorage.getItem('SESS_V9');
+        const banStatus = isUserBanned(currentSession);
+        if(currentSession) {
+            if(banStatus) {
+                logout();
+            } else {
+                showScreen('home-screen'); 
+            }
+        } 
+    }
+</script>
+</body>
+</html>
